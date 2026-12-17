@@ -28,7 +28,7 @@ export function searchVerses(books,query){
 export function validateBackup(data){
  if(!data||data.format!=='homem-forjado-v2'||!data.state||typeof data.state!=='object'||Array.isArray(data.state))throw Error('Arquivo de backup não reconhecido.');
  const s=data.state;
- for(const k of ['notes','highlights','read','devDone','devNotes','planDone','lessonDone','answers'])if(s[k]!==undefined&&(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k])))throw Error('Dados inválidos no backup.');
+ for(const k of ['notes','highlights','read','devDone','devNotes','planDone','shortPlanDone','shortPlanDoneAt','lessonDone','answers'])if(s[k]!==undefined&&(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k])))throw Error('Dados inválidos no backup.');
  if(s.sermons!==undefined&&(!Array.isArray(s.sermons)||s.sermons.some(x=>!x||typeof x.id!=='string'||typeof x.title!=='string')))throw Error('Pregações inválidas no backup.');
  for(const [k,v] of Object.entries(s.notes||{}))if(typeof v!=='string')throw Error('Anotações inválidas no backup.');
  for(const [k,v] of Object.entries(s.devNotes||{}))if(typeof v!=='string')throw Error('Diário inválido no backup.');

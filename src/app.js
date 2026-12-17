@@ -7,10 +7,11 @@ import { createSync, mergeGuestRecords } from './sync.js';
 import {pdfStudyIndex,pdfStudySession} from './pdf-studies.js';
 import {menIndex,manProfile} from './men-of-bible.js';
 import {setupPWA, getPWAStatus, installPWA, installationInstructions, prepareAllOffline} from './pwa.js';
+import {shortPlans,shortPlanById,planProgress,continuePlan,comfortThemes,comfortThemeById,verseOfDay,whatsappShareURL,reflectionForDay,buildStudyShareText,readingStreak,completionsThisWeek,encouragementFor} from './journey.js';
 
 const $=s=>document.querySelector(s);
 const KEY='homem-forjado-v2';
-const defaults={reading:{book:43,chapter:1},notes:{},highlights:{},read:{},devDone:{},devNotes:{},planDone:{},lessonDone:{},answers:{},sermons:[],fontSize:21};
+const defaults={reading:{book:43,chapter:1},notes:{},highlights:{},read:{},devDone:{},devNotes:{},planDone:{},shortPlanDone:{},shortPlanDoneAt:{},weeklyGoal:5,reminder:{enabled:false,time:'06:00'},lessonDone:{},answers:{},sermons:[],fontSize:21};
 let state,storageOK=true;
 try{state={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{state=structuredClone(defaults);storageOK=false;}
 let guestState=state;
@@ -35,6 +36,7 @@ let prayers=[],prayerId=null,prayerQuery='',prayerSituation='Todas';
 let men=[],manId=null,menQuery='',menGroup='Todos';
 let pdfStudies={collections:[],sessions:[],figures:{}},pdfSessionId=null,pdfSource='',pdfQuery='';
 let view='inicio',studyTab='pdf',studyFilter='',bookFilter='',devTab='reflexao',weekId=1,dayId=1,planMonth=0,dictFilter='',dictLang='Todos',searchQuery='',searchResults=[],searchPage=0,selected=null,compare=false,originalCache={},originalLoading=false,originalError='',lessonId=null,sermonId=state.sermons[0]?.id||null,quizMode='reviewed',quizIndex=0,quizReveal=false,notebookTab='notes',quizChoice=null;
+let shortPlanId='jesus-30',comfortThemeId='ansiedade';
 let menu=false,toastTimer,inputTimer,renderVersion=0;
 const sources={
  jornada:{title:'Jornada da Bíblia — Guia Completo',pages:250,id:'libfile_b89f5df36aac8191a09baa3c373befc5',desc:'Panorama dos livros, contexto histórico, personagens e estrutura das Escrituras.',nav:'estudos',label:'PANORAMA'},
@@ -45,7 +47,7 @@ const sources={
 const sourceURL=s=>`https://chatgpt.com/library?file_id=${sources[s].id}&account_id=personal`;
 const paths={home:'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',book:'M12 5C8 2 3 3 3 3v16s5-1 9 2c4-3 9-2 9-2V3s-5-1-9 2Zm0 0v16',layers:'m12 3 10 6-10 6L2 9Zm-9 10 9 5 9-5M3 17l9 5 9-5',sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',feather:'M4 20 14 10m-3-5c5-5 10-2 10-2s3 5-2 10l-5 5H6v-8Z',dictionary:'M5 3h13v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 14h13M8 7h7M8 10h5',history:'M3 12a9 9 0 1 0 2-5M3 3v5h5m4-1v6l4 2',quiz:'M9 8a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',note:'M5 3h14v18H5Zm4 5h6m-6 4h6m-6 4h4',library:'M3 4h4v17H3Zm7 0h4v17h-4Zm7 1 3-1 4 16-3 1Z',search:'m20 20-5-5m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0',arrow:'M4 12h16m-6-6 6 6-6 6',chevron:'m9 5 7 7-7 7',left:'m15 5-7 7 7 7',check:'m4 12 5 5L20 6',menu:'M3 6h18M3 12h18M3 18h18',close:'m5 5 14 14M19 5 5 19',bookmark:'M6 3h12v18l-6-4-6 4Z',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',upload:'M12 16V3m-5 5 5-5 5 5M4 17v4h16v-4',plus:'M12 4v16M4 12h16',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',copy:'M8 8h13v13H8ZM3 16V3h13',print:'M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6Zm12-3h.01',leaf:'M4 20C2 10 8 3 21 3c0 13-7 19-17 17Zm0 0L16 8',spark:'m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z',external:'M14 3h7v7m0-7L10 14M10 3H3v18h18v-7',cloud:'M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11-1 5 5 0 0 1 0 10H7',clock:'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0'};
 const icon=(name,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.book}"/></svg>`;
-const navs=[['inicio','Início','home'],['biblia','Bíblia Sagrada','book'],['estudos','Estudos & trilhas','layers'],['devocionais','Devocionais','sun'],['pregacoes','Minhas pregações','feather'],['dicionario','Dicionário bíblico','dictionary'],['historia','História da Bíblia','history'],['homens','Homens da Bíblia','book'],['oracoes','Orações na Bíblia','leaf'],['quiz','Quiz bíblico','quiz'],['caderno','Meu caderno','note'],['biblioteca','Biblioteca & ajustes','library']];
+const navs=[['inicio','Início','home'],['biblia','Bíblia Sagrada','book'],['estudos','Estudos & trilhas','layers'],['devocionais','Devocionais','sun'],['planos','Planos de leitura','clock'],['conforto','Palavras de conforto','leaf'],['pregacoes','Minhas pregações','feather'],['dicionario','Dicionário bíblico','dictionary'],['historia','História da Bíblia','history'],['homens','Homens da Bíblia','book'],['oracoes','Orações na Bíblia','leaf'],['quiz','Quiz bíblico','quiz'],['caderno','Meu caderno','note'],['biblioteca','Biblioteca & ajustes','library']];
 const bById=id=>books.find(b=>b.id===Number(id));
 const current=()=>readerBooks().find(b=>b.id===state.reading.book)||readerBooks()[42];
 const refText=r=>`${bById(r.book)?.name||''} ${r.chapter}${r.start?':'+r.start+(r.end&&r.end!==r.start?'-'+r.end:''):r.n?':'+r.n:''}`;
@@ -65,24 +67,26 @@ const illustration=`<svg viewBox="0 0 500 345" fill="none" aria-hidden="true"><d
 function home(){
  const date=new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',timeZone:'America/Bahia'}).format(new Date());
  const b=current(),c=state.reading.chapter;
- const quotes=[[19,23,1],[43,1,5],[20,3,5],[19,119,105],[50,4,6],[40,6,33],[45,12,2]];
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date());
- const q=quotes[Array.from(today).reduce((n,x)=>n+x.charCodeAt(0),0)%quotes.length];
+ const vd=verseOfDay(today),q=[vd.book,vd.chapter,vd.verse];
  const verse=bById(q[0]).chapters[q[1]-1].find(v=>v.n===q[2]);
+ const cont=continuePlan(state.shortPlanDone||{});
  const done=Object.values(state.read).filter(Boolean).length;
  const next=weeks.flatMap(w=>w.days.map(d=>({w,d}))).find(x=>!state.devDone[`${x.w.id}:${x.d.day}`])||{w:weeks[0],d:weeks[0].days[0]};
- const contents=[['biblia','Bíblia Sagrada'],['homens','Homens da Bíblia'],['oracoes','Orações na Bíblia'],['estudos','Estudos & trilhas'],['devocionais','Devocionais'],['pregacoes','Minhas pregações'],['caderno','Meu caderno']];
+ const contents=[['biblia','Bíblia Sagrada'],['planos','Planos de leitura'],['conforto','Palavras de conforto'],['estudos','Estudos & trilhas'],['devocionais','Devocionais'],['oracoes','Orações na Bíblia'],['caderno','Meu caderno']];
  return `<div class="open-spread">
  <section class="folio folio-left" aria-labelledby="welcome-title"><div class="book-running"><span>HOMEM FORJADO</span>${icon('book',15)}</div>
  <div class="eyebrow">ESCRITURAS · ESTUDO · VIDA</div><h1 id="welcome-title">A Palavra que<br><em>forja o homem.</em></h1>
  <p class="folio-intro">Abra as Escrituras. Encontre tempo para ouvir, compreender e guardar o que transforma a vida.</p>
- <div class="ornament" aria-hidden="true">❧</div>
+ <figure class="home-hero"><img src="/media/illustrations/hero.webp" alt="Ilustração da criação, luz sobre as águas" loading="eager"><figcaption>“No princípio, Deus criou os céus e a terra.” · Gênesis 1:1</figcaption></figure><div class="ornament" aria-hidden="true">❧</div>
  <div class="resume-entry"><span class="resume-icon">${icon('bookmark',28)}</span><div><small>SEU MARCADOR ESTÁ AQUI</small><strong>${e(b.name)} ${c}</strong></div><button data-nav="biblia" aria-label="Continuar leitura em ${e(b.name)} ${c}">${icon('arrow',18)}</button></div>
  <div class="folio-index-title">ÍNDICE DA JORNADA</div><nav class="folio-index" aria-label="Índice da jornada">${contents.map(([id,label],i)=>`<button data-nav="${id}"><span class="index-num">${['I','II','III','IV','V','VI','VII'][i]}</span><span>${label}</span><span class="index-dots" aria-hidden="true"></span><span class="index-arrow" aria-hidden="true">${icon('chevron',12)}</span></button>`).join('')}</nav>
  <div class="folio-foot"><span>Uma página de cada vez.${done?`<span class="folio-progress">${done} de 1.189 capítulos lidos</span>`:''}</span><span class="folio-page">I</span></div></section>
  <section class="folio folio-right" aria-labelledby="meditation-title"><div class="book-running"><span>PALAVRA PARA HOJE</span><span>${e(date)}</span></div>
  <div class="eyebrow">PAUSA PARA MEDITAR</div><h2 class="folio-title" id="meditation-title">Pão para a jornada.</h2>
  <figure class="daily-scripture"><blockquote>${e(verse.t)}</blockquote><figcaption>${e(bById(q[0]).name)} ${q[1]}:${q[2]}<span class="verse-edition">BLIVRE · 2018</span></figcaption><button class="textlink" data-action="reference" data-ref="${e(bById(q[0]).name)} ${q[1]}:${q[2]}">Ler a passagem completa ${icon('arrow',13)}</button></figure>
+ <div class="home-actions"><a class="btn whatsapp" target="_blank" rel="noopener" href="${whatsappShareURL(verse.t+'\n'+bById(q[0]).name+' '+q[1]+':'+q[2]+' · BLIVRE 2018')}">Compartilhar no WhatsApp</a><button class="btn" data-nav="conforto">${icon('leaf',14)} Palavras de conforto</button></div>
+ ${cont?`<div class="continue-card"><div class="eyebrow">CONTINUE DE ONDE PAROU</div><h3>${e(cont.plan.title)}</h3><p>Dia ${cont.nextIndex+1} de ${cont.total} · ${cont.completed} concluído${cont.completed>1?'s':''} (${cont.percent}%)</p><div class="progress-line"><i style="width:${cont.percent}%"></i></div><div class="controls"><button class="btn primary" data-action="open-short-plan" data-id="${cont.plan.id}">Continuar o plano ${icon('arrow',14)}</button><a class="btn whatsapp" target="_blank" rel="noopener" href="${studyShareURL(cont.plan,cont.nextIndex)}">Enviar estudo no WhatsApp</a></div></div>`:`<div class="continue-card"><div class="eyebrow">PLANO DE LEITURA</div><h3>Comece em 30 dias</h3><p>Um capítulo por dia, no seu ritmo, com o progresso salvo neste aparelho.</p><button class="btn primary" data-nav="planos">Ver os planos ${icon('arrow',14)}</button></div>`}
  <div class="devotional-entry"><div class="eyebrow">SEU PRÓXIMO ENCONTRO · SEMANA ${next.w.id}</div><h3>${e(next.w.title)}</h3><p>Um momento de leitura, reflexão e oração. Continue do dia ${next.d.day} e registre o que a Palavra ensina.</p><button class="btn primary" data-action="next-dev" data-week="${next.w.id}" data-day="${next.d.day}">Abrir meu devocional ${icon('arrow',14)}</button></div>
  <div class="folio-links"><button data-nav="historia">${icon('history',14)} História da Bíblia</button><button data-nav="dicionario">${icon('dictionary',14)} Dicionário</button><button data-nav="biblioteca">${icon('library',14)} Meus materiais</button><button data-action="show-plan">${icon('leaf',14)} Plano de leitura</button></div>
  <div class="folio-foot"><span>Conhecer. Meditar. Viver.</span><span class="folio-page">II</span></div></section></div>`;
@@ -192,6 +196,52 @@ function planView(){
  return `<div class="panel" style="margin-bottom:22px"><div class="panel-heading"><h2>A Bíblia inteira, no seu ritmo.</h2><span class="tag">${done} / 365 dias</span></div><p class="helper">Plano complementar criado para o aplicativo: todos os 1.189 capítulos em ordem canônica, distribuídos em 365 dias. Ele é independente dos roteiros do PDF.</p><div class="progress-line"><i style="width:${done/365*100}%"></i></div><div class="controls"><button class="btn" data-action="plan-prev" ${planMonth===0?'disabled':''}>${icon('left',13)} Anteriores</button><span class="helper">Dias ${from+1}–${to}</span><button class="btn" data-action="plan-next" ${planMonth===12?'disabled':''}>Próximos ${icon('chevron',13)}</button></div></div><div class="plan-grid">${plan.slice(from,to).map((refs,i)=>`<section class="plan-day ${state.planDone[from+i]?'done':''}"><label class="checklabel"><input type="checkbox" data-plan-day="${from+i}" ${state.planDone[from+i]?'checked':''}><span class="eyebrow">DIA ${from+i+1}</span></label>${refs.map(r=>`<button class="textlink" data-action="reference" data-ref="${e(refText(r))}">${e(refText(r))}</button>`).join('')}</section>`).join('')}</div>`;
 }
 
+
+const todayBahia=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date());
+const completionDates=()=>Object.values(state.shortPlanDoneAt||{}).filter(Boolean);
+function studyShareURL(plan,dayIndex){
+ const refs=plan.days[dayIndex],first=refs[0];
+ const vd=verseOfDay(todayBahia());
+ return whatsappShareURL(buildStudyShareText({planTitle:plan.title,dayNumber:dayIndex+1,totalDays:plan.days.length,readings:refs.map(r=>refText(r)),verseText:verseText(vd.book,vd.chapter,vd.verse),verseRef:`${bById(vd.book).name} ${vd.chapter}:${vd.verse}`,reflection:reflectionForDay(dayIndex)}));
+}
+function incentivePanel(){
+ const dates=completionDates(),today=todayBahia(),streak=readingStreak(dates,today),week=completionsThisWeek(dates,today),goal=Number(state.weeklyGoal)||5;
+ const reminder=state.reminder||{enabled:false,time:'06:00'};
+ const due=reminder.enabled&&!dates.includes(today)&&new Intl.DateTimeFormat('en-GB',{timeZone:'America/Bahia',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())>=reminder.time;
+ return `<section class="panel incentive-panel"><div class="panel-heading"><h2>Sua constância</h2><span class="tag gold">${streak} dia${streak===1?'':'s'} seguidos</span></div>
+ ${due?'<div class="notice">Hora da sua leitura de hoje. Abra o próximo dia do plano e continue de onde parou.</div>':''}
+ <p class="helper" style="font-size:14px">Meta da semana: <strong>${week} de ${goal} dias</strong> com leitura concluída.${week>=goal?' Meta batida, parabéns!':''}</p>
+ <div class="progress-line"><i style="width:${Math.min(100,week/goal*100)}%"></i></div>
+ <div class="controls" style="margin-top:14px"><label class="field"><span>Dias por semana</span><select id="weekly-goal">${[3,5,7].map(n=>`<option value="${n}" ${goal===n?'selected':''}>${n} dias</option>`).join('')}</select></label>
+ <label class="checklabel"><input type="checkbox" id="reminder-enabled" ${reminder.enabled?'checked':''}> Lembrete diário</label>
+ <label class="field"><span>Horário</span><input type="time" id="reminder-time" value="${e(reminder.time||'06:00')}"></label></div>
+ <p class="helper">O lembrete aparece dentro do app quando você abre o Homem Forjado depois do horário escolhido. O navegador não garante notificação com o app fechado, por isso ele não substitui um alarme do celular.</p></section>`;
+}
+function verseText(book,chapter,verse){return bById(book)?.chapters[chapter-1]?.find(v=>v.n===verse)?.t||'';}
+function shortPlansView(){
+ const plan=shortPlanById(shortPlanId),prog=planProgress(plan,state.shortPlanDone||{});
+ return `${header('Um capítulo de cada vez.','Planos curtos para criar o hábito da leitura. O progresso fica salvo neste aparelho, mesmo sem internet.','PLANOS DE LEITURA')}
+ <div class="plan-cards">${shortPlans.map(p=>{const pr=planProgress(p,state.shortPlanDone||{});return `<button class="plan-card ${p.id===plan.id?'active':''}" data-action="open-short-plan" data-id="${p.id}"><img class="plan-card-img" src="${p.image}" alt="${e(p.imageAlt)}" loading="lazy"><span class="eyebrow">${p.days.length} DIAS</span><strong>${e(p.title)}</strong><small>${e(p.subtitle)}</small><span class="progress-line"><i style="width:${pr.percent}%"></i></span><small>${pr.completed?pr.completed+' de '+pr.total+' dias concluídos ('+pr.percent+'%)':'Ainda não começou'}</small></button>`;}).join('')}</div>
+ <section class="panel" style="margin-top:22px"><div class="panel-heading"><h2>${e(plan.title)}</h2><span class="tag">${prog.completed} / ${prog.total} dias</span></div>
+ <p class="helper">${prog.nextIndex>=0?'Continue de onde parou: o próximo dia está destacado. Toque na referência para ler e marque quando concluir.':'Plano concluído. Parabéns pela constância! Você pode reler quando quiser.'}</p>
+ <div class="progress-line"><i style="width:${prog.percent}%"></i></div>
+ ${prog.nextIndex>=0?`<div class="controls" style="margin-top:14px"><a class="btn whatsapp" target="_blank" rel="noopener" href="${studyShareURL(plan,prog.nextIndex)}">Enviar estudo do dia no WhatsApp</a></div><p class="helper" style="margin-top:10px">Texto pronto com a leitura, o versículo do dia e um convite para ler junto.</p>`:''}</section>
+ ${incentivePanel()}
+ <div class="plan-grid" style="margin-top:18px">${plan.days.map((refs,i)=>`<section class="plan-day ${state.shortPlanDone?.[plan.id+':'+i]?'done':''} ${i===prog.nextIndex?'next-day':''}"><label class="checklabel"><input type="checkbox" data-short-plan-day="${plan.id}:${i}" ${state.shortPlanDone?.[plan.id+':'+i]?'checked':''}><span class="eyebrow">DIA ${i+1}${i===prog.nextIndex?' · PRÓXIMO':''}</span></label>${refs.map(r=>`<button class="textlink" data-action="reference" data-ref="${e(refText(r))}">${e(refText(r))}</button>`).join('')}</section>`).join('')}</div>
+ <p class="helper" style="margin-top:16px">Quer ir além? O plano da Bíblia inteira em 365 dias continua em Devocionais.</p>`;
+}
+function comfortView(){
+ const theme=comfortThemeById(comfortThemeId);
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bahia'}).format(new Date());
+ const vd=verseOfDay(today),daily=verseText(vd.book,vd.chapter,vd.verse),dailyRef=`${bById(vd.book).name} ${vd.chapter}:${vd.verse}`;
+ return `${header('Palavras que abraçam.','Versículos e uma oração para cada momento. Toque em um tema e leia com calma.','PALAVRAS DE CONFORTO')}
+ <section class="daily-card"><img class="daily-img" src="/media/illustrations/galileia.webp" alt="Águas calmas ao amanhecer" loading="lazy"><div class="eyebrow">VERSÍCULO DO DIA</div><blockquote>${e(daily)}</blockquote><p class="daily-ref">${e(dailyRef)} <span class="verse-edition">BLIVRE · 2018</span></p><div class="controls"><button class="btn" data-action="reference" data-ref="${e(dailyRef)}">${icon('book',14)} Ler a passagem</button><a class="btn whatsapp" target="_blank" rel="noopener" href="${whatsappShareURL(daily+'\n'+dailyRef+' · BLIVRE 2018')}">Compartilhar no WhatsApp</a></div></section>
+ <div class="theme-chips" role="tablist" aria-label="Temas de conforto">${comfortThemes.map(t=>`<button class="theme-chip ${t.id===theme.id?'active':''}" data-action="comfort-theme" data-id="${t.id}">${icon(t.icon,15)}${e(t.label)}</button>`).join('')}</div>
+ <section class="panel comfort-panel"><img class="comfort-img" src="${theme.image}" alt="${e(theme.imageAlt)}" loading="lazy"><h2>${e(theme.label)}</h2><p class="helper" style="font-size:14px">${e(theme.intro)}</p>
+ ${theme.verses.map(([book,chapter,verse])=>{const ref=`${bById(book).name} ${chapter}:${verse}`,text=verseText(book,chapter,verse);return `<article class="comfort-verse"><blockquote>${e(text)}</blockquote><div class="comfort-foot"><button class="textlink" data-action="reference" data-ref="${e(ref)}">${e(ref)} ${icon('arrow',12)}</button><a class="textlink" target="_blank" rel="noopener" href="${whatsappShareURL(text+'\n'+ref+' · BLIVRE 2018')}">Enviar no WhatsApp</a></div></article>`;}).join('')}
+ <div class="comfort-prayer"><div class="eyebrow">UMA ORAÇÃO PARA AGORA</div><p>${e(theme.prayer)}</p></div></section>`;
+}
+
 const sermonFields=[['central','Ideia central','Em uma frase, o que a passagem ensina?'],['context','Contexto da passagem','Autor, destinatários, gênero e situação…'],['intro','Introdução','Como apresentar o tema e a pergunta da mensagem?'],['point1','1. Primeiro movimento','Explique o texto e registre as referências que sustentam este ponto.'],['point2','2. Segundo movimento','Desenvolva o argumento mantendo a ligação com a passagem.'],['point3','3. Terceiro movimento','Conclua o desenvolvimento do texto.'],['application','Aplicação','Que resposta concreta e coerente com o texto pode ser proposta?'],['conclusion','Conclusão e oração','Retome a ideia central e prepare o encerramento.'],['verses','Referências e versículos','Inclua versículos pelo leitor bíblico ou registre suas referências aqui.']];
 function makeSermon(title='Nova mensagem'){const s={id:crypto.randomUUID(),title,reference:'',audience:'',...Object.fromEntries(sermonFields.map(([key])=>[key,''])),updated:new Date().toISOString()};state.sermons.unshift(s);sermonId=s.id;save();return s;}
 function sermons(){
@@ -243,7 +293,7 @@ function accountControls(){
    <button class="btn" data-action="account-resolve" data-choice="cloud" ${status.busy?'disabled':''}>Usar edição da conta</button>
    <button class="btn" data-action="account-logout" ${status.busy?'disabled':''}>Sair</button>`;
  }
- const hasGuestRecords=['notes','highlights','read','devDone','devNotes','planDone','lessonDone','answers','sermons'].some(key=>Object.keys(guestState[key]||{}).length);
+ const hasGuestRecords=['notes','highlights','read','devDone','devNotes','planDone','shortPlanDone','shortPlanDoneAt','lessonDone','answers','sermons'].some(key=>Object.keys(guestState[key]||{}).length);
  return `<button class="btn primary" data-action="account-sync" ${status.busy?'disabled':''}>Sincronizar agora</button>
   ${status.synced&&hasGuestRecords?'<button class="btn" data-action="account-import">Incluir registros do navegador</button>':''}
   <button class="btn" data-action="account-logout" ${status.busy?'disabled':''}>Sair</button>`;
@@ -288,16 +338,16 @@ function library(){return `${header('Sua mesa de estudo.','Os quatro materiais q
 function render(keepFocus=false){
  const focus=keepFocus?document.activeElement?.id:null,start=focus?document.activeElement.selectionStart:null;
  const labels=navs.find(n=>n[0]===view)||['busca','Busca bíblica'];
- const templates={oracoes:prayersView,homens:menView,inicio:home,biblia:bible,estudos:studies,devocionais:devotionals,pregacoes:sermons,dicionario:dictionary,historia:history,quiz:quizView,caderno:notebook,biblioteca:library,busca:search};
+ const templates={oracoes:prayersView,homens:menView,inicio:home,biblia:bible,estudos:studies,devocionais:devotionals,planos:shortPlansView,conforto:comfortView,pregacoes:sermons,dicionario:dictionary,historia:history,quiz:quizView,caderno:notebook,biblioteca:library,busca:search};
  document.documentElement.style.setProperty('--reader-size',Math.max(16,Math.min(30,Number(state.fontSize)||21))+'px');
  document.title=`${labels[1]} · Homem Forjado`;
- const quickNav=[['inicio','Início','home'],['biblia','Bíblia','book'],['estudos','Estudos','layers'],['devocionais','Diário','sun'],['pregacoes','Pregar','feather'],['caderno','Caderno','note']];
+ const quickNav=[['inicio','Início','home'],['biblia','Bíblia','book'],['planos','Planos','clock'],['conforto','Conforto','leaf'],['devocionais','Diário','sun'],['caderno','Caderno','note']];
  $('#app').innerHTML=`<button class="shade ${menu?'show':''}" data-action="toggle-menu" aria-label="Fechar índice" ${!menu?'tabindex="-1"':''}></button>
  <aside class="sidebar ${menu?'open':''}" id="study-index" aria-label="Índice completo" ${menu?'role="dialog" aria-modal="true"':''} ${menu?'':'inert'}><div class="drawer-heading"><a class="brand" href="#inicio"><span><strong>Homem Forjado</strong><small>Escrituras & vida</small></span></a><button class="iconbtn" data-action="toggle-menu" aria-label="Fechar índice">${icon('close',19)}</button></div><div class="nav-label">SUA JORNADA</div><nav aria-label="Navegação principal">${navs.map(([id,label,ic],i)=>`${i===5?'<div class="nav-label">PARA APROFUNDAR</div>':''}<button class="nav-item ${view===id?'active':''}" data-nav="${id}" ${view===id?'aria-current="page"':''}>${icon(ic,17)}${label}</button>`).join('')}</nav><div class="sidebar-foot"><p class="sidebar-quote">“Lâmpada para os meus pés<br>é tua palavra, e luz para<br>o meu caminho.”<small>SALMOS 119:105 · BLIVRE</small></p><div class="local-pill"><span class="dot"></span>Seu estudo, no seu ritmo.</div></div></aside>
  <header class="desk-header"><a class="brand" href="#inicio"><span class="brand-seal">${icon('book',23)}</span><span><strong>Homem Forjado</strong><small>ESCRITURAS & VIDA</small></span></a><span class="desk-motto">Sabedoria que atravessa o tempo.</span><div class="desk-actions"><form id="global-search" class="top-search"><button aria-label="Buscar na Bíblia" type="submit">${icon('search',16)}</button><label class="sr-only" for="global-query">Buscar passagem ou palavra</label><input id="global-query" placeholder="Passagem ou palavra…" type="search"></form><button class="index-button" data-action="toggle-menu" aria-label="Abrir índice completo" aria-controls="study-index" aria-expanded="${menu}">${icon('menu',16)} Índice</button></div></header>
  <div class="volume-layout"><main class="main"><div class="workspace" data-view="${e(view)}" id="content" tabindex="-1"><div class="page-content">${!storageOK?'<div class="notice">O navegador não permitiu salvar seus registros. Exporte um backup antes de sair.</div>':''}${(templates[view]||home)()}${view!=='inicio'?'<footer class="footer"><span>HOMEM FORJADO · CONHECER, MEDITAR, VIVER.</span><span>Uma página de cada vez.</span></footer>':''}</div></div></main><nav class="book-tabs" aria-label="Marcadores do livro">${quickNav.map(([id,label,ic])=>`<button data-nav="${id}" class="${view===id?'active':''}" ${view===id?'aria-current="page"':''} title="${e(navs.find(n=>n[0]===id)[1])}">${icon(ic,15)}${label}</button>`).join('')}</nav></div>
  <footer class="desk-footer"><span>HOMEM FORJADO · UM ENCONTRO COM A PALAVRA</span><span>Conhecimento que cria raízes. Fé que se torna vida.</span></footer>
- <nav class="mobile-nav" aria-label="Navegação rápida">${[['inicio','Início','home'],['biblia','Bíblia','book'],['estudos','Estudos','layers'],['devocionais','Devocional','sun']].map(([id,label,ic])=>`<button data-nav="${id}" class="${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(ic,19)}${label}</button>`).join('')}<button data-action="toggle-menu" aria-label="Abrir índice completo" aria-controls="study-index" aria-expanded="${menu}">${icon('menu',19)}Mais</button></nav>`;
+ <nav class="mobile-nav" aria-label="Navegação rápida">${[['inicio','Início','home'],['biblia','Bíblia','book'],['planos','Planos','clock'],['conforto','Conforto','leaf']].map(([id,label,ic])=>`<button data-nav="${id}" class="${view===id?'active':''}" ${view===id?'aria-current="page"':''}>${icon(ic,19)}${label}</button>`).join('')}<button data-action="toggle-menu" aria-label="Abrir índice completo" aria-controls="study-index" aria-expanded="${menu}">${icon('menu',19)}Mais</button></nav>`;
  if(focus&&$('#'+focus)){const el=$('#'+focus);el.focus({preventScroll:true});if(typeof start==='number')try{el.setSelectionRange(start,start);}catch{}}
  updatePWAStatus();
  renderVersion++;
@@ -316,6 +366,8 @@ function route(){
  const [name,qs]=location.hash.slice(1).split('?');view=navs.some(n=>n[0]===name)||name==='busca'?name:'inicio';
  if(view==='biblia'&&qs){const p=new URLSearchParams(qs),b=bById(p.get('b')),c=Number(p.get('c'));if(b&&b.chapters[c-1]){state.reading={book:b.id,chapter:c};selected=Number(p.get('s'))||null;save();}}
  if(view==='oracoes'){prayerId=qs?new URLSearchParams(qs).get('oracao'):null;}
+ if(view==='planos'&&qs){shortPlanId=shortPlanById(new URLSearchParams(qs).get('plano')).id;}
+ if(view==='conforto'&&qs){comfortThemeId=comfortThemeById(new URLSearchParams(qs).get('tema')).id;}
  if(view==='homens'){manId=qs?new URLSearchParams(qs).get('personagem'):null;}
  if(view==='estudos'&&qs){const p=new URLSearchParams(qs);if(p.has('pdf')){pdfSessionId=p.get('pdf');studyTab='pdf';lessonId=null;}else if(p.has('colecao')){pdfSessionId=null;pdfSource=p.get('colecao');studyTab='pdf';lessonId=null;}}
  menu=false;originalError='';render();window.scrollTo({top:0});
@@ -392,6 +444,8 @@ document.addEventListener('click',async event=>{
  case 'show-plan':devTab='plano';navigate('devocionais');break;
  case 'week':weekId=Number(d.week);dayId=1;render();break;
  case 'dev-day':dayId=Number(d.day);render();break;
+ case 'open-short-plan':shortPlanId=shortPlanById(d.id).id;location.hash='planos?plano='+shortPlanId;if(view==='planos')render();break;
+ case 'comfort-theme':comfortThemeId=comfortThemeById(d.id).id;location.hash='conforto?tema='+comfortThemeId;if(view==='conforto')render();break;
  case 'next-dev':weekId=Number(d.week);dayId=Number(d.day);devTab='reflexao';navigate('devocionais');break;
  case 'dev-next':if(dayId<7)dayId++;else if(weekId<20){weekId++;dayId=1;}else toast('Você chegou ao fim das 20 semanas. Releia seus registros e retome quando desejar.');render();break;
  case 'plan-prev':planMonth=Math.max(0,planMonth-1);render();break;
@@ -460,13 +514,17 @@ document.addEventListener('change',async event=>{
  if(el.id==='dev-done'){state.devDone[el.dataset.key]=el.checked;save();render();}
  if(el.id==='lesson-done'){state.lessonDone[el.dataset.id]=el.checked;save();}
  if(el.dataset.planDay!==undefined){state.planDone[el.dataset.planDay]=el.checked;save();render();}
+ if(el.dataset.shortPlanDay!==undefined){state.shortPlanDone=state.shortPlanDone||{};state.shortPlanDoneAt=state.shortPlanDoneAt||{};state.shortPlanDone[el.dataset.shortPlanDay]=el.checked;if(el.checked)state.shortPlanDoneAt[el.dataset.shortPlanDay]=todayBahia();else delete state.shortPlanDoneAt[el.dataset.shortPlanDay];save();render();if(el.checked)toast(encouragementFor(Object.values(state.shortPlanDone).filter(Boolean).length));}
+ if(el.id==='weekly-goal'){state.weeklyGoal=Number(el.value)||5;save();render();}
+ if(el.id==='reminder-enabled'){state.reminder={...(state.reminder||{}),enabled:el.checked,time:state.reminder?.time||'06:00'};save();render();toast(el.checked?'Lembrete ativado dentro do app.':'Lembrete desligado.');}
+ if(el.id==='reminder-time'){state.reminder={...(state.reminder||{}),enabled:state.reminder?.enabled||false,time:el.value||'06:00'};save();}
  if(el.id==='prayer-situation'){prayerSituation=el.value;render();}
  if(el.id==='men-group'){menGroup=el.value;render();}
  if(el.id==='dictionary-lang'){dictLang=el.value;render();}
  if(el.id==='import-backup'){
   const file=el.files[0];if(!file)return;
   try{if(file.size>10*1024*1024)throw Error('O backup excede o tamanho permitido de 10 MB.');const imported=validateBackup(JSON.parse(await file.text()));
-   for(const k of ['notes','highlights','read','devDone','devNotes','planDone','lessonDone','answers'])if(imported[k])state[k]={...imported[k],...state[k]};
+   for(const k of ['notes','highlights','read','devDone','devNotes','planDone','shortPlanDone','shortPlanDoneAt','lessonDone','answers'])if(imported[k])state[k]={...imported[k],...state[k]};
    const existing=new Map(state.sermons.map(s=>[s.id,s]));for(const s of imported.sermons||[])if(!existing.has(s.id))state.sermons.push(s);
    if(save()){render();toast('Backup combinado. Registros já existentes foram preservados.');}
   }catch(error){toast(error.message||'Não foi possível ler este arquivo.');}

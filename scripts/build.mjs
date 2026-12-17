@@ -4,6 +4,13 @@ import {gunzipSync} from 'node:zlib';
 await rm('dist', {recursive:true, force:true});
 await mkdir('dist/data/original', {recursive:true});
 await cp('src', 'dist', {recursive:true});
+// Ilustrações versionadas em base64 (texto) e reconstruídas no build.
+for (const name of await readdir('dist/media/illustrations')) {
+  if (!name.endsWith('.webp.b64')) continue;
+  const encoded = await readFile(`dist/media/illustrations/${name}`, 'utf8');
+  await writeFile(`dist/media/illustrations/${name.slice(0, -4)}`, Buffer.from(encoded.replace(/\s/g, ''), 'base64'));
+  await rm(`dist/media/illustrations/${name}`);
+}
 const url = process.env.HF_SUPABASE_URL?.trim() || '';
 const key = process.env.HF_SUPABASE_PUBLISHABLE_KEY?.trim() || '';
 if ((url || key) && (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) || !/^sb_publishable_[\w-]+$/.test(key))) {

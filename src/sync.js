@@ -1,6 +1,6 @@
 const sessionKey = 'hf-sync-session-v1';
 const accountPrefix = 'hf-sync-account-v1:';
-const maps = ['notes', 'highlights', 'read', 'devDone', 'devNotes', 'planDone', 'lessonDone', 'answers'];
+const maps = ['notes', 'highlights', 'read', 'devDone', 'devNotes', 'planDone', 'shortPlanDone', 'shortPlanDoneAt', 'lessonDone', 'answers'];
 const sermonFields = ['id', 'title', 'reference', 'audience', 'central', 'context', 'intro', 'point1', 'point2', 'point3', 'application', 'conclusion', 'verses', 'updated'];
 
 function orderedEntries(object) {

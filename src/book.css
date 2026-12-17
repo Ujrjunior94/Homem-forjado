@@ -94,3 +94,54 @@ dialog.sermon-stage {
 .stage-passages summary small { color: var(--muted); font-weight: 400; }
 .stage-excerpt { margin-top: 12px; }
 .stage-excerpt p { font-size: clamp(17px, 3vw, 23px); margin: 5px 0; }
+
+/* Planos curtos, palavras de conforto e versículo do dia. */
+.home-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.btn.whatsapp{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.btn.whatsapp:hover{background:#19663f}
+.continue-card{border:1px solid var(--line);border-radius:10px;padding:18px;margin:16px 0;background:var(--panel)}
+.continue-card h3{margin:8px 0 6px}
+.continue-card p{color:var(--muted);font-size:13px;margin-bottom:10px}
+.continue-card .progress-line{margin:10px 0 14px}
+.plan-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.plan-card{display:flex;flex-direction:column;gap:7px;text-align:left;border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--panel);color:inherit;min-height:44px}
+.plan-card strong{font:20px/1.3 var(--serif)}
+.plan-card small{color:var(--muted);font-size:12px;line-height:1.55}
+.plan-card.active{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}
+.plan-day.next-day{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}
+.daily-card{border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:20px;background:var(--panel)}
+.daily-card blockquote{font:italic 21px/1.65 var(--serif);margin:12px 0 8px}
+.daily-ref{color:var(--wine);font-weight:650;margin-bottom:14px}
+.theme-chips{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px}
+.theme-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:10px 16px;background:var(--panel);color:inherit;font-size:13px;font-weight:600;min-height:44px}
+.theme-chip.active{background:var(--wine);border-color:var(--wine);color:#fff9ee}
+.comfort-panel h2{margin-bottom:8px}
+.comfort-verse{border-top:1px solid var(--line);padding:18px 0 6px;margin-top:14px}
+.comfort-verse blockquote{font:19px/1.7 var(--serif);margin:0 0 8px}
+.comfort-foot{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.comfort-prayer{margin-top:20px;border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--wine-soft)}
+.comfort-prayer p{font:italic 17px/1.7 var(--serif);margin-top:9px}
+
+/* Visual mais limpo no celular: alvos de toque maiores e respiro. */
+@media(max-width:780px){
+  .btn,.iconbtn{min-height:44px}
+  .btn{font-size:13px;padding:11px 16px}
+  .nav-item{min-height:46px;font-size:14px}
+  .plan-cards{grid-template-columns:1fr}
+  .daily-card blockquote{font-size:19px}
+  .comfort-verse blockquote{font-size:18px}
+  .theme-chip{flex:1 1 auto;justify-content:center}
+  .home-actions .btn{flex:1 1 auto}
+  .reader-toolbar select{min-height:44px}
+}
+.incentive-panel{margin-top:18px}
+.incentive-panel .progress-line{margin-top:10px}
+.incentive-panel .field{min-width:130px}
+.home-hero{margin:18px 0 6px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.home-hero img{display:block;width:100%;height:190px;object-fit:cover}
+.home-hero figcaption{padding:10px 14px;font:italic 13px var(--serif);color:var(--muted);background:var(--panel)}
+.plan-card-img{display:block;max-width:none;width:calc(100% + 36px);margin:-18px -18px 6px;height:130px;object-fit:cover;border-radius:10px 10px 0 0}
+.daily-card{overflow:hidden;padding-top:0}
+.daily-img{display:block;max-width:none;width:calc(100% + 44px);margin:0 -22px 16px;height:150px;object-fit:cover}
+.comfort-img{display:block;width:calc(100% + 50px);max-width:none;margin:-25px -25px 16px;height:170px;object-fit:cover;border-radius:10px 10px 0 0}
+@media(max-width:780px){.home-hero img{height:160px}.comfort-img{height:140px;width:calc(100% + 40px);margin:-20px -20px 16px}}
